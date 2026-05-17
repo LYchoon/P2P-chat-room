@@ -1,251 +1,1439 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>P2P Chat Room</title>
+    <title>P2P Chat Room & Board Games</title>
     <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
             display: flex;
             justify-content: center;
+            padding: 20px;
         }
         .container {
-            width: 90%;
+            width: 100%;
+            max-width: 1200px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
         }
         h1 {
             text-align: center;
+            color: #2c3e50;
+            padding: 20px;
+            background: linear-gradient(90deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-size: 1.8rem;
         }
-        #chatPage {
+        h2 { color: #2c3e50; margin-bottom: 10px; font-size: 1.2rem; }
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: transform 0.15s, box-shadow 0.15s;
+            font-weight: 500;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(102, 126, 234, 0.4); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        button.secondary { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        button.success { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        button.warning { background: linear-gradient(135deg, #f7971e, #ffd200); color: #2c3e50; }
+        input[type="text"] {
+            padding: 10px 14px;
+            border: 2px solid #e0e6ed;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: border-color 0.15s;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: #667eea; }
+
+        #enterPage, #chatPage { display: none; padding: 30px; }
+        #enterPage.active, #chatPage.active { display: block; }
+        #enterPage { text-align: center; }
+        #enterPage > div { margin-top: 20px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+
+        .connection-bar {
             display: flex;
-            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 14px;
+            background: #f8f9fc;
+            border-radius: 10px;
+            margin-bottom: 16px;
         }
+        .peer-id-badge {
+            background: #2c3e50;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .peer-id-badge:hover { background: #34495e; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid #e0e6ed;
+            margin-bottom: 16px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: #7f8c8d;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            border-radius: 0;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .tab.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
         #content {
             display: flex;
-            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
         }
         #chat {
             flex: 2;
+            min-width: 280px;
             display: flex;
             flex-direction: column;
-            height: 60vh;
-            border: 1px solid #ccc;
-            padding: 10px;
-            overflow-y: scroll;
-            margin-top: 10px;
-            margin-bottom: 10px;
+            height: 55vh;
+            border: 1px solid #e0e6ed;
+            border-radius: 10px;
+            padding: 12px;
+            overflow-y: auto;
+            background: #fafbfc;
         }
+        #chat .msg {
+            padding: 8px 12px;
+            margin: 4px 0;
+            background: #fff;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            word-wrap: break-word;
+        }
+        #chat .msg.self { border-left-color: #11998e; background: #f0fdf9; }
+        #chat .sys { color: #95a5a6; font-style: italic; font-size: 0.85rem; text-align: center; margin: 6px 0; }
         #videos {
             flex: 1;
+            min-width: 220px;
             display: flex;
             flex-direction: column;
-            margin-left: 10px;
+            gap: 8px;
         }
         video {
             width: 100%;
-            max-height: 30vh;
-            margin-top: 10px;
-            border: 1px solid #ccc;
+            max-height: 26vh;
+            background: #000;
+            border-radius: 10px;
+            border: 1px solid #e0e6ed;
         }
-        #messageInput {
+        #messageInput { display: flex; gap: 8px; margin-top: 12px; }
+        #messageInput input { flex: 1; }
+        #callControls { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* Games */
+        .game-selector {
             display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
         }
-        #messageInput input {
+        .game-selector button {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+        .game-selector button.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+        .game-area {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+        .board-wrapper {
+            background: #f3e7c9;
+            padding: 14px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.2), 0 4px 12px rgba(0,0,0,0.15);
+            display: inline-block;
+        }
+        canvas { display: block; cursor: pointer; border-radius: 6px; }
+        .game-info {
             flex: 1;
-            padding: 10px;
-            border: 1px solid #ccc;
+            min-width: 220px;
+            background: #f8f9fc;
+            padding: 16px;
+            border-radius: 10px;
         }
-        #messageInput button {
-            padding: 10px;
+        .game-info p { margin: 8px 0; color: #2c3e50; }
+        .turn-indicator {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+            border: 1px solid #2c3e50;
         }
-        #enterPage, #chatPage {
-            display: none;
+        .game-controls { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .status-line {
+            padding: 8px 12px;
+            background: #fff;
+            border-radius: 6px;
+            margin: 8px 0;
+            font-weight: 500;
+            border-left: 4px solid #667eea;
         }
-        #chatPage.active, #enterPage.active {
-            display: block;
-        }
-        #callControls {
-            margin: 10px 0;
+        .role-mine { color: #11998e; font-weight: bold; }
+        .role-opp { color: #e74c3c; font-weight: bold; }
+
+        @media (max-width: 720px) {
+            #content { flex-direction: column; }
+            #videos { flex-direction: row; }
+            video { max-height: 20vh; }
+            h1 { font-size: 1.4rem; }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div id="enterPage" class="active">
-            <h1>Enter Chat Room</h1>
+            <h1>🎮 P2P 聊天室與棋類對戰</h1>
             <div>
-                <label for="usernameInput">Enter Your Name:</label>
-                <input type="text" id="usernameInput">
-                <button id="enterButton">Enter</button>
+                <label for="usernameInput">輸入你的名字：</label>
+                <input type="text" id="usernameInput" placeholder="例如：小明">
+                <button id="enterButton">進入</button>
             </div>
         </div>
+
         <div id="chatPage">
-            <h1>P2P Chat Room</h1>
-            <div>
-                <label for="peerIdInput">Enter Peer ID:</label>
-                <input type="text" id="peerIdInput">
-                <button id="connectButton">Connect</button>
-            </div>
-            <div>
-                <strong>Your Peer ID:</strong> <span id="peerIdDisplay">Generating...</span>
-            </div>
-            <div id="content">
-                <div id="chat"></div>
-                <div id="videos">
-                    <video id="localVideo" autoplay muted></video>
-                    <video id="remoteVideo" autoplay></video>
+            <h1>🎮 P2P 聊天室與棋類對戰</h1>
+            <div style="padding: 0 20px 20px;">
+                <div class="connection-bar">
+                    <strong>你的 ID：</strong>
+                    <span class="peer-id-badge" id="peerIdDisplay" title="點擊複製">產生中...</span>
+                    <input type="text" id="peerIdInput" placeholder="輸入對方的 Peer ID">
+                    <button id="connectButton">連線</button>
+                    <span id="connectionStatus" style="color: #95a5a6;">尚未連線</span>
                 </div>
-            </div>
-            <div id="messageInput">
-                <input type="text" id="message" placeholder="Type your message here...">
-                <button id="sendButton">Send</button>
-            </div>
-            <div id="callControls">
-                <button id="voiceCallButton">Voice Call</button>
-                <button id="videoCallButton">Video Call</button>
+
+                <div class="tabs">
+                    <button class="tab active" data-tab="chatTab">💬 聊天 / 通話</button>
+                    <button class="tab" data-tab="gameTab">♟️ 棋類對戰</button>
+                </div>
+
+                <div id="chatTab" class="tab-panel active">
+                    <div id="content">
+                        <div id="chat"></div>
+                        <div id="videos">
+                            <video id="localVideo" autoplay muted playsinline></video>
+                            <video id="remoteVideo" autoplay playsinline></video>
+                        </div>
+                    </div>
+                    <div id="messageInput">
+                        <input type="text" id="message" placeholder="輸入訊息...">
+                        <button id="sendButton">傳送</button>
+                    </div>
+                    <div id="callControls">
+                        <button id="voiceCallButton" class="success">📞 語音通話</button>
+                        <button id="videoCallButton" class="success">📹 視訊通話</button>
+                        <button id="endCallButton" class="secondary">結束通話</button>
+                    </div>
+                </div>
+
+                <div id="gameTab" class="tab-panel">
+                    <div class="game-selector">
+                        <button data-game="gomoku" class="active">五子棋</button>
+                        <button data-game="chess">西洋棋</button>
+                        <button data-game="xiangqi">中國象棋</button>
+                    </div>
+                    <div class="game-area">
+                        <div class="board-wrapper">
+                            <canvas id="gameCanvas" width="600" height="600"></canvas>
+                        </div>
+                        <div class="game-info">
+                            <h2 id="gameTitle">五子棋</h2>
+                            <div class="status-line" id="gameStatus">尚未開始</div>
+                            <p>你的角色：<span id="myRole" class="role-mine">-</span></p>
+                            <p><span class="turn-indicator" id="turnIndicator"></span>輪到：<span id="turnLabel">-</span></p>
+                            <div class="game-controls">
+                                <button id="newGameButton" class="warning">開始新局</button>
+                                <button id="resignButton" class="secondary">認輸</button>
+                            </div>
+                            <p style="margin-top: 12px; color: #7f8c8d; font-size: 0.85rem;">
+                                ⓘ 需先連線到對方才能開始對戰。發起者執黑/紅子（先手）。
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.3.1/dist/peerjs.min.js"></script>
     <script>
-        let username;
-        const generatePeerId = (length) => {
-        const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        let result = '';
-        const charactersLength = characters.length;
-        for (let i = 0; i < length; i++) {
-            result += characters.charAt(Math.floor(Math.random() * charactersLength));
-        }
-        return result;
-        };
+    /* ============================================================
+       P2P Setup
+       ============================================================ */
+    let username;
+    let conn = null;
+    let call = null;
+    let localStream = null;
 
-        const peerId = generatePeerId(8);
-        const peer = new Peer(peerId, {
-            config: {
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' } // STUN server
-                ]
+    const generatePeerId = (length) => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let r = '';
+        for (let i = 0; i < length; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
+        return r;
+    };
+
+    const peerId = generatePeerId(8);
+    const peer = new Peer(peerId, {
+        config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+    });
+
+    peer.on('open', id => {
+        document.getElementById('peerIdDisplay').textContent = id;
+    });
+
+    document.getElementById('peerIdDisplay').addEventListener('click', () => {
+        const text = document.getElementById('peerIdDisplay').textContent;
+        navigator.clipboard?.writeText(text);
+        const orig = document.getElementById('peerIdDisplay').textContent;
+        document.getElementById('peerIdDisplay').textContent = '已複製!';
+        setTimeout(() => { document.getElementById('peerIdDisplay').textContent = orig; }, 1000);
+    });
+
+    document.getElementById('enterButton').addEventListener('click', () => {
+        username = document.getElementById('usernameInput').value.trim();
+        if (username) {
+            document.getElementById('enterPage').classList.remove('active');
+            document.getElementById('chatPage').classList.add('active');
+        } else {
+            alert('請輸入你的名字');
+        }
+    });
+    document.getElementById('usernameInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('enterButton').click();
+    });
+
+    document.getElementById('connectButton').addEventListener('click', () => {
+        const targetId = document.getElementById('peerIdInput').value.trim();
+        if (!targetId) { alert('請輸入對方的 Peer ID'); return; }
+        conn = peer.connect(targetId);
+        conn.on('open', () => {
+            setupConnectionHandlers();
+            updateConnectionStatus(true, targetId);
+            // 發起連線者為遊戲房主 (先手)
+            currentGame && currentGame.setRole('host');
+        });
+    });
+
+    peer.on('connection', connection => {
+        conn = connection;
+        conn.on('open', () => {
+            setupConnectionHandlers();
+            updateConnectionStatus(true, conn.peer);
+            // 被連線者為遊戲客方 (後手)
+            currentGame && currentGame.setRole('guest');
+        });
+    });
+
+    function updateConnectionStatus(connected, peerName) {
+        const s = document.getElementById('connectionStatus');
+        if (connected) {
+            s.textContent = `✅ 已連線: ${peerName}`;
+            s.style.color = '#11998e';
+        } else {
+            s.textContent = '尚未連線';
+            s.style.color = '#95a5a6';
+        }
+    }
+
+    function setupConnectionHandlers() {
+        conn.on('data', data => {
+            if (typeof data === 'object' && data !== null && data.type === 'game') {
+                currentGame && currentGame.handleRemoteMessage(data);
+            } else if (typeof data === 'object' && data !== null && data.text !== undefined) {
+                displayMessage(data.sender, data.text, false);
             }
         });
-        
-        peer.on('open', id => {
-            document.getElementById('peerIdDisplay').textContent = id;
+        conn.on('close', () => {
+            updateConnectionStatus(false);
+            displaySystemMessage('連線已關閉');
         });
+        conn.on('error', () => updateConnectionStatus(false));
+    }
 
-        let conn;
-        let call;
-        const localVideo = document.getElementById('localVideo');
-        const remoteVideo = document.getElementById('remoteVideo');
+    function sendData(payload) {
+        if (conn && conn.open) { conn.send(payload); return true; }
+        return false;
+    }
 
-        document.getElementById('enterButton').addEventListener('click', () => {
-            username = document.getElementById('usernameInput').value;
-            if (username) {
-                document.getElementById('enterPage').classList.remove('active');
-                document.getElementById('chatPage').classList.add('active');
+    /* ============================================================
+       Chat
+       ============================================================ */
+    function sendMessage() {
+        const input = document.getElementById('message');
+        const text = input.value.trim();
+        if (!text) return;
+        displayMessage(username, text, true);
+        if (!sendData({ sender: username, text })) {
+            displaySystemMessage('尚未連線，無法傳送');
+        }
+        input.value = '';
+    }
+    document.getElementById('sendButton').addEventListener('click', sendMessage);
+    document.getElementById('message').addEventListener('keydown', e => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    function displayMessage(sender, message, self) {
+        const chat = document.getElementById('chat');
+        const el = document.createElement('div');
+        el.className = 'msg' + (self ? ' self' : '');
+        el.innerHTML = `<strong>${escapeHtml(sender)}：</strong> ${escapeHtml(message)}`;
+        chat.appendChild(el);
+        chat.scrollTop = chat.scrollHeight;
+    }
+    function displaySystemMessage(text) {
+        const chat = document.getElementById('chat');
+        const el = document.createElement('div');
+        el.className = 'sys';
+        el.textContent = text;
+        chat.appendChild(el);
+        chat.scrollTop = chat.scrollHeight;
+    }
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    /* ============================================================
+       Call
+       ============================================================ */
+    document.getElementById('voiceCallButton').addEventListener('click', () => startCall(false));
+    document.getElementById('videoCallButton').addEventListener('click', () => startCall(true));
+    document.getElementById('endCallButton').addEventListener('click', endCall);
+
+    function startCall(isVideo) {
+        const targetId = document.getElementById('peerIdInput').value.trim() || (conn && conn.peer);
+        if (!targetId) { alert('請先輸入或連線到對方'); return; }
+        navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true })
+            .then(stream => {
+                localStream = stream;
+                document.getElementById('localVideo').srcObject = stream;
+                call = peer.call(targetId, stream);
+                call.on('stream', remoteStream => {
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                });
+                call.on('close', endCall);
+            })
+            .catch(err => console.error('無法取得本地媒體', err));
+    }
+    function endCall() {
+        if (call) { try { call.close(); } catch(e){} call = null; }
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+            localStream = null;
+        }
+        document.getElementById('localVideo').srcObject = null;
+        document.getElementById('remoteVideo').srcObject = null;
+    }
+    peer.on('call', incoming => {
+        const accept = confirm('收到通話請求，要接聽嗎？');
+        if (!accept) return;
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+            .then(stream => {
+                localStream = stream;
+                document.getElementById('localVideo').srcObject = stream;
+                incoming.answer(stream);
+                call = incoming;
+                incoming.on('stream', remoteStream => {
+                    document.getElementById('remoteVideo').srcObject = remoteStream;
+                });
+                incoming.on('close', endCall);
+            })
+            .catch(err => console.error('無法取得本地媒體', err));
+    });
+
+    /* ============================================================
+       Tabs
+       ============================================================ */
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+        });
+    });
+
+    /* ============================================================
+       Game Framework
+       ============================================================ */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let currentGame = null;
+
+    function setStatus(text) { document.getElementById('gameStatus').textContent = text; }
+    function setTurnLabel(color, text) {
+        document.getElementById('turnLabel').textContent = text;
+        document.getElementById('turnIndicator').style.background = color;
+    }
+    function setRoleLabel(text, isMine) {
+        const el = document.getElementById('myRole');
+        el.textContent = text;
+        el.className = isMine ? 'role-mine' : 'role-opp';
+    }
+
+    document.querySelectorAll('.game-selector button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.game-selector button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadGame(btn.dataset.game);
+        });
+    });
+    document.getElementById('newGameButton').addEventListener('click', () => {
+        if (currentGame) currentGame.startNewGame(true);
+    });
+    document.getElementById('resignButton').addEventListener('click', () => {
+        if (currentGame) currentGame.resign();
+    });
+
+    function loadGame(name) {
+        if (currentGame) currentGame.destroy && currentGame.destroy();
+        if (name === 'gomoku') {
+            document.getElementById('gameTitle').textContent = '五子棋';
+            currentGame = new GomokuGame();
+        } else if (name === 'chess') {
+            document.getElementById('gameTitle').textContent = '西洋棋';
+            currentGame = new ChessGame();
+        } else if (name === 'xiangqi') {
+            document.getElementById('gameTitle').textContent = '中國象棋';
+            currentGame = new XiangqiGame();
+        }
+        if (conn && conn.open) {
+            // peer 為發起連線者者為 host，否則為 guest
+            // 用 peer.id 字典序判斷以確保雙方一致
+            const role = (peer.id < conn.peer) ? 'host' : 'guest';
+            currentGame.setRole(role);
+        }
+    }
+
+    /* ============================================================
+       五子棋 Gomoku
+       ============================================================ */
+    class GomokuGame {
+        constructor() {
+            this.size = 15;
+            this.board = Array.from({length: this.size}, () => Array(this.size).fill(0));
+            this.turn = 1; // 1=black, 2=white
+            this.role = null; // 'host' (黑) / 'guest' (白)
+            this.gameOver = false;
+            this.lastMove = null;
+            this.cellSize = 38;
+            this.padding = 24;
+            canvas.width = this.padding * 2 + this.cellSize * (this.size - 1);
+            canvas.height = canvas.width;
+            this.boundClick = this.handleClick.bind(this);
+            canvas.addEventListener('click', this.boundClick);
+            this.draw();
+            setStatus('等待開始 (點擊「開始新局」)');
+            setTurnLabel('#000', '黑方');
+            setRoleLabel('—', true);
+        }
+        destroy() { canvas.removeEventListener('click', this.boundClick); }
+        setRole(role) {
+            this.role = role;
+            setRoleLabel(role === 'host' ? '黑子 (先手)' : '白子 (後手)', true);
+        }
+        startNewGame(broadcast) {
+            this.board = Array.from({length: this.size}, () => Array(this.size).fill(0));
+            this.turn = 1;
+            this.gameOver = false;
+            this.lastMove = null;
+            this.draw();
+            setStatus('遊戲進行中');
+            setTurnLabel('#000', '黑方');
+            if (broadcast) sendData({ type: 'game', game: 'gomoku', action: 'new' });
+        }
+        myColor() { return this.role === 'host' ? 1 : 2; }
+        isMyTurn() { return !this.gameOver && this.role && this.turn === this.myColor(); }
+
+        handleClick(e) {
+            if (this.gameOver) return;
+            if (!this.role) { setStatus('請先連線才能開始'); return; }
+            if (!this.isMyTurn()) { setStatus('還沒輪到你'); return; }
+            const r = canvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (canvas.width / r.width);
+            const y = (e.clientY - r.top) * (canvas.height / r.height);
+            const col = Math.round((x - this.padding) / this.cellSize);
+            const row = Math.round((y - this.padding) / this.cellSize);
+            if (col < 0 || col >= this.size || row < 0 || row >= this.size) return;
+            if (this.board[row][col] !== 0) return;
+            this.placeStone(row, col, this.turn, true);
+        }
+        placeStone(row, col, color, broadcast) {
+            this.board[row][col] = color;
+            this.lastMove = {row, col};
+            this.draw();
+            if (this.checkWin(row, col, color)) {
+                this.gameOver = true;
+                const won = color === this.myColor();
+                setStatus(won ? '🎉 你贏了！' : '😢 你輸了');
+                setTurnLabel('#999', '結束');
+                if (broadcast) sendData({ type: 'game', game: 'gomoku', action: 'move', row, col, color });
+                return;
+            }
+            this.turn = color === 1 ? 2 : 1;
+            setTurnLabel(this.turn === 1 ? '#000' : '#fff', this.turn === 1 ? '黑方' : '白方');
+            if (broadcast) sendData({ type: 'game', game: 'gomoku', action: 'move', row, col, color });
+        }
+        checkWin(r, c, color) {
+            const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+            for (const [dr, dc] of dirs) {
+                let cnt = 1;
+                for (let s = 1; s < 5; s++) {
+                    const nr = r + dr*s, nc = c + dc*s;
+                    if (nr<0||nr>=this.size||nc<0||nc>=this.size||this.board[nr][nc]!==color) break;
+                    cnt++;
+                }
+                for (let s = 1; s < 5; s++) {
+                    const nr = r - dr*s, nc = c - dc*s;
+                    if (nr<0||nr>=this.size||nc<0||nc>=this.size||this.board[nr][nc]!==color) break;
+                    cnt++;
+                }
+                if (cnt >= 5) return true;
+            }
+            return false;
+        }
+        resign() {
+            if (this.gameOver) return;
+            this.gameOver = true;
+            setStatus('你已認輸');
+            sendData({ type: 'game', game: 'gomoku', action: 'resign' });
+        }
+        handleRemoteMessage(d) {
+            if (d.game !== 'gomoku') return;
+            if (d.action === 'new') this.startNewGame(false);
+            else if (d.action === 'move') this.placeStone(d.row, d.col, d.color, false);
+            else if (d.action === 'resign') {
+                this.gameOver = true;
+                setStatus('🎉 對方認輸，你贏了！');
+            }
+        }
+        draw() {
+            ctx.fillStyle = '#f3d791';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < this.size; i++) {
+                ctx.beginPath();
+                ctx.moveTo(this.padding, this.padding + i * this.cellSize);
+                ctx.lineTo(this.padding + (this.size-1) * this.cellSize, this.padding + i * this.cellSize);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(this.padding + i * this.cellSize, this.padding);
+                ctx.lineTo(this.padding + i * this.cellSize, this.padding + (this.size-1) * this.cellSize);
+                ctx.stroke();
+            }
+            // star points
+            const stars = [[3,3],[3,11],[11,3],[11,11],[7,7]];
+            ctx.fillStyle = '#333';
+            for (const [r,c] of stars) {
+                ctx.beginPath();
+                ctx.arc(this.padding + c * this.cellSize, this.padding + r * this.cellSize, 3, 0, Math.PI*2);
+                ctx.fill();
+            }
+            // stones
+            for (let r = 0; r < this.size; r++) {
+                for (let c = 0; c < this.size; c++) {
+                    if (this.board[r][c] !== 0) {
+                        const x = this.padding + c * this.cellSize;
+                        const y = this.padding + r * this.cellSize;
+                        const grad = ctx.createRadialGradient(x-4, y-4, 1, x, y, this.cellSize/2.4);
+                        if (this.board[r][c] === 1) {
+                            grad.addColorStop(0, '#666');
+                            grad.addColorStop(1, '#000');
+                        } else {
+                            grad.addColorStop(0, '#fff');
+                            grad.addColorStop(1, '#bbb');
+                        }
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(x, y, this.cellSize/2.4, 0, Math.PI*2);
+                        ctx.fill();
+                        ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+                        ctx.stroke();
+                    }
+                }
+            }
+            // last move marker
+            if (this.lastMove) {
+                const {row, col} = this.lastMove;
+                ctx.strokeStyle = '#e74c3c';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.padding + col * this.cellSize, this.padding + row * this.cellSize, this.cellSize/2.4 + 2, 0, Math.PI*2);
+                ctx.stroke();
+            }
+        }
+    }
+
+    /* ============================================================
+       西洋棋 Western Chess
+       Pieces: K(king), Q(queen), R(rook), B(bishop), N(knight), P(pawn)
+       Uppercase = white, lowercase = black
+       ============================================================ */
+    class ChessGame {
+        constructor() {
+            this.cellSize = 70;
+            canvas.width = this.cellSize * 8;
+            canvas.height = this.cellSize * 8;
+            this.reset();
+            this.boundClick = this.handleClick.bind(this);
+            canvas.addEventListener('click', this.boundClick);
+            this.draw();
+            setStatus('等待開始');
+            setTurnLabel('#fff', '白方');
+            setRoleLabel('—', true);
+        }
+        destroy() { canvas.removeEventListener('click', this.boundClick); }
+        reset() {
+            // row 0 = top (black), row 7 = bottom (white)
+            this.board = [
+                ['r','n','b','q','k','b','n','r'],
+                ['p','p','p','p','p','p','p','p'],
+                ['','','','','','','',''],
+                ['','','','','','','',''],
+                ['','','','','','','',''],
+                ['','','','','','','',''],
+                ['P','P','P','P','P','P','P','P'],
+                ['R','N','B','Q','K','B','N','R'],
+            ];
+            this.turn = 'w';
+            this.selected = null;
+            this.legalMoves = [];
+            this.gameOver = false;
+            this.lastMove = null;
+        }
+        setRole(role) {
+            this.role = role;
+            // host = white (bottom view), guest = black (board flipped)
+            setRoleLabel(role === 'host' ? '白方 (先手)' : '黑方 (後手)', true);
+            this.draw();
+        }
+        startNewGame(broadcast) {
+            this.reset();
+            this.draw();
+            setStatus('遊戲進行中');
+            setTurnLabel('#fff', '白方');
+            if (broadcast) sendData({ type: 'game', game: 'chess', action: 'new' });
+        }
+        myColor() { return this.role === 'host' ? 'w' : 'b'; }
+        isMyTurn() { return !this.gameOver && this.role && this.turn === this.myColor(); }
+        pieceColor(p) { if (!p) return null; return p === p.toUpperCase() ? 'w' : 'b'; }
+
+        // Convert board coords (0..7) to display position based on role
+        toDisplay(r, c) {
+            if (this.role === 'guest') return { dr: 7 - r, dc: 7 - c };
+            return { dr: r, dc: c };
+        }
+        fromDisplay(dr, dc) {
+            if (this.role === 'guest') return { r: 7 - dr, c: 7 - dc };
+            return { r: dr, c: dc };
+        }
+
+        handleClick(e) {
+            if (this.gameOver) return;
+            if (!this.role) { setStatus('請先連線'); return; }
+            const r = canvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (canvas.width / r.width);
+            const y = (e.clientY - r.top) * (canvas.height / r.height);
+            const dc = Math.floor(x / this.cellSize);
+            const dr = Math.floor(y / this.cellSize);
+            if (dc < 0 || dc > 7 || dr < 0 || dr > 7) return;
+            const { r: row, c: col } = this.fromDisplay(dr, dc);
+
+            const piece = this.board[row][col];
+            if (this.selected) {
+                const move = this.legalMoves.find(m => m.to[0] === row && m.to[1] === col);
+                if (move) {
+                    this.makeMove(this.selected, [row, col], true);
+                    this.selected = null;
+                    this.legalMoves = [];
+                    this.draw();
+                    return;
+                }
+                if (piece && this.pieceColor(piece) === this.myColor()) {
+                    this.selected = [row, col];
+                    this.legalMoves = this.getLegalMoves(row, col);
+                    this.draw();
+                    return;
+                }
+                this.selected = null;
+                this.legalMoves = [];
+                this.draw();
             } else {
-                alert('Please enter your name');
+                if (!this.isMyTurn()) { setStatus('還沒輪到你'); return; }
+                if (piece && this.pieceColor(piece) === this.myColor()) {
+                    this.selected = [row, col];
+                    this.legalMoves = this.getLegalMoves(row, col);
+                    this.draw();
+                }
             }
-        });
+        }
 
-        document.getElementById('connectButton').addEventListener('click', () => {
-            const peerId = document.getElementById('peerIdInput').value;
-            conn = peer.connect(peerId);
-
-            conn.on('open', () => {
-                alert('Connected to: ' + peerId);
-                setupConnectionHandlers();
+        getLegalMoves(r, c) {
+            const piece = this.board[r][c];
+            if (!piece) return [];
+            const moves = this.getPseudoMoves(r, c, this.board);
+            // filter moves that leave own king in check
+            const color = this.pieceColor(piece);
+            return moves.filter(m => {
+                const nb = this.board.map(row => row.slice());
+                nb[m.to[0]][m.to[1]] = nb[r][c];
+                nb[r][c] = '';
+                return !this.isKingInCheck(color, nb);
             });
-        });
+        }
 
-        document.getElementById('sendButton').addEventListener('click', () => {
-            const message = document.getElementById('message').value;
-            displayMessage(username, message);
-            conn.send({sender: username, text: message});
-            document.getElementById('message').value = '';
-        });
-
-        document.getElementById('message').addEventListener('keydown', event => {
-            if (event.key === 'Enter') {
-                const message = document.getElementById('message').value;
-                displayMessage(username, message);
-                conn.send({sender: username, text: message});
-                document.getElementById('message').value = '';
+        getPseudoMoves(r, c, board) {
+            const piece = board[r][c];
+            if (!piece) return [];
+            const color = this.pieceColor(piece);
+            const moves = [];
+            const inBounds = (x, y) => x >= 0 && x < 8 && y >= 0 && y < 8;
+            const addMove = (nr, nc) => {
+                if (!inBounds(nr, nc)) return false;
+                const t = board[nr][nc];
+                if (!t) { moves.push({ to: [nr, nc] }); return true; }
+                if (this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                return false;
+            };
+            const slide = (dirs) => {
+                for (const [dr, dc] of dirs) {
+                    let nr = r + dr, nc = c + dc;
+                    while (inBounds(nr, nc)) {
+                        const t = board[nr][nc];
+                        if (!t) { moves.push({ to: [nr, nc] }); }
+                        else {
+                            if (this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                            break;
+                        }
+                        nr += dr; nc += dc;
+                    }
+                }
+            };
+            const lower = piece.toLowerCase();
+            if (lower === 'p') {
+                const dir = color === 'w' ? -1 : 1;
+                const startRow = color === 'w' ? 6 : 1;
+                if (inBounds(r + dir, c) && !board[r + dir][c]) {
+                    moves.push({ to: [r + dir, c] });
+                    if (r === startRow && !board[r + 2*dir][c]) moves.push({ to: [r + 2*dir, c] });
+                }
+                for (const dc of [-1, 1]) {
+                    const nr = r + dir, nc = c + dc;
+                    if (inBounds(nr, nc) && board[nr][nc] && this.pieceColor(board[nr][nc]) !== color) {
+                        moves.push({ to: [nr, nc] });
+                    }
+                }
+            } else if (lower === 'n') {
+                for (const [dr, dc] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) {
+                    addMove(r + dr, c + dc);
+                }
+            } else if (lower === 'b') {
+                slide([[1,1],[1,-1],[-1,1],[-1,-1]]);
+            } else if (lower === 'r') {
+                slide([[1,0],[-1,0],[0,1],[0,-1]]);
+            } else if (lower === 'q') {
+                slide([[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]);
+            } else if (lower === 'k') {
+                for (const dr of [-1,0,1]) for (const dc of [-1,0,1]) {
+                    if (dr === 0 && dc === 0) continue;
+                    addMove(r + dr, c + dc);
+                }
             }
-        });
+            return moves;
+        }
 
-        peer.on('connection', connection => {
-            conn = connection;
-            conn.on('open', () => {
-                alert('Connected!');
-                setupConnectionHandlers();
-            });
-        });
+        isKingInCheck(color, board) {
+            // find king
+            let kr = -1, kc = -1;
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const p = board[r][c];
+                if (p && p.toLowerCase() === 'k' && this.pieceColor(p) === color) { kr = r; kc = c; }
+            }
+            if (kr === -1) return false;
+            // any opponent piece attacks (kr,kc)?
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const p = board[r][c];
+                if (!p || this.pieceColor(p) === color) continue;
+                const moves = this.getPseudoMoves(r, c, board);
+                if (moves.some(m => m.to[0] === kr && m.to[1] === kc)) return true;
+            }
+            return false;
+        }
 
-        function setupConnectionHandlers() {
-            conn.on('data', data => {
-                displayMessage(data.sender, data.text);
-            });
+        hasAnyLegalMove(color) {
+            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                const p = this.board[r][c];
+                if (!p || this.pieceColor(p) !== color) continue;
+                if (this.getLegalMoves(r, c).length > 0) return true;
+            }
+            return false;
+        }
 
-            conn.on('close', () => {
-                alert('Connection closed');
+        makeMove(from, to, broadcast) {
+            const [fr, fc] = from, [tr, tc] = to;
+            const piece = this.board[fr][fc];
+            this.board[tr][tc] = piece;
+            this.board[fr][fc] = '';
+            // pawn promotion: auto promote to queen
+            if (piece.toLowerCase() === 'p' && (tr === 0 || tr === 7)) {
+                this.board[tr][tc] = (this.pieceColor(piece) === 'w') ? 'Q' : 'q';
+            }
+            this.lastMove = { from, to };
+            this.turn = this.turn === 'w' ? 'b' : 'w';
+            setTurnLabel(this.turn === 'w' ? '#fff' : '#000', this.turn === 'w' ? '白方' : '黑方');
+
+            // check status
+            const inCheck = this.isKingInCheck(this.turn, this.board);
+            const hasMove = this.hasAnyLegalMove(this.turn);
+            if (!hasMove) {
+                this.gameOver = true;
+                if (inCheck) {
+                    const winnerIsMe = (this.turn !== this.myColor());
+                    setStatus(winnerIsMe ? '🎉 將死，你贏了！' : '😢 將死，你輸了');
+                } else {
+                    setStatus('和棋 (逼和)');
+                }
+            } else if (inCheck) {
+                setStatus('將軍！');
+            } else {
+                setStatus('遊戲進行中');
+            }
+            this.draw();
+            if (broadcast) sendData({ type: 'game', game: 'chess', action: 'move', from, to });
+        }
+
+        resign() {
+            if (this.gameOver) return;
+            this.gameOver = true;
+            setStatus('你已認輸');
+            sendData({ type: 'game', game: 'chess', action: 'resign' });
+        }
+
+        handleRemoteMessage(d) {
+            if (d.game !== 'chess') return;
+            if (d.action === 'new') this.startNewGame(false);
+            else if (d.action === 'move') this.makeMove(d.from, d.to, false);
+            else if (d.action === 'resign') {
+                this.gameOver = true;
+                setStatus('🎉 對方認輸，你贏了！');
+            }
+        }
+
+        draw() {
+            const pieceMap = {
+                'K':'♔','Q':'♕','R':'♖','B':'♗','N':'♘','P':'♙',
+                'k':'♚','q':'♛','r':'♜','b':'♝','n':'♞','p':'♟'
+            };
+            for (let dr = 0; dr < 8; dr++) {
+                for (let dc = 0; dc < 8; dc++) {
+                    const { r, c } = this.fromDisplay(dr, dc);
+                    const light = (r + c) % 2 === 0;
+                    ctx.fillStyle = light ? '#f0d9b5' : '#b58863';
+                    ctx.fillRect(dc * this.cellSize, dr * this.cellSize, this.cellSize, this.cellSize);
+                    // highlight last move
+                    if (this.lastMove && ((this.lastMove.from[0]===r && this.lastMove.from[1]===c) || (this.lastMove.to[0]===r && this.lastMove.to[1]===c))) {
+                        ctx.fillStyle = 'rgba(255, 235, 59, 0.45)';
+                        ctx.fillRect(dc * this.cellSize, dr * this.cellSize, this.cellSize, this.cellSize);
+                    }
+                    if (this.selected && this.selected[0]===r && this.selected[1]===c) {
+                        ctx.fillStyle = 'rgba(76, 175, 80, 0.55)';
+                        ctx.fillRect(dc * this.cellSize, dr * this.cellSize, this.cellSize, this.cellSize);
+                    }
+                    const piece = this.board[r][c];
+                    if (piece) {
+                        const isWhite = piece === piece.toUpperCase();
+                        ctx.font = `${this.cellSize * 0.75}px serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        // shadow for visibility
+                        ctx.fillStyle = isWhite ? '#fff' : '#1a1a1a';
+                        ctx.strokeStyle = isWhite ? '#000' : '#fff';
+                        ctx.lineWidth = 2;
+                        const cx = dc * this.cellSize + this.cellSize/2;
+                        const cy = dr * this.cellSize + this.cellSize/2 + 2;
+                        ctx.strokeText(pieceMap[piece], cx, cy);
+                        ctx.fillText(pieceMap[piece], cx, cy);
+                    }
+                }
+            }
+            // legal-move dots
+            ctx.fillStyle = 'rgba(33, 150, 243, 0.55)';
+            for (const m of this.legalMoves) {
+                const { dr, dc } = this.toDisplay(m.to[0], m.to[1]);
+                ctx.beginPath();
+                ctx.arc(dc * this.cellSize + this.cellSize/2, dr * this.cellSize + this.cellSize/2, this.cellSize * 0.18, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+    }
+
+    /* ============================================================
+       中國象棋 Xiangqi
+       board: 9 columns x 10 rows
+       Pieces encoding: red uppercase, black lowercase
+         K=帥/將, A=仕/士, E=相/象, H=馬, R=車, C=炮/砲, P=兵/卒
+       ============================================================ */
+    class XiangqiGame {
+        constructor() {
+            this.cols = 9;
+            this.rows = 10;
+            this.cellSize = 60;
+            this.padding = 30;
+            canvas.width = this.padding * 2 + this.cellSize * (this.cols - 1);
+            canvas.height = this.padding * 2 + this.cellSize * (this.rows - 1);
+            this.reset();
+            this.boundClick = this.handleClick.bind(this);
+            canvas.addEventListener('click', this.boundClick);
+            this.draw();
+            setStatus('等待開始');
+            setTurnLabel('#e74c3c', '紅方');
+            setRoleLabel('—', true);
+        }
+        destroy() { canvas.removeEventListener('click', this.boundClick); }
+        reset() {
+            // row 0 = top (black), row 9 = bottom (red)
+            this.board = [
+                ['r','h','e','a','k','a','e','h','r'],
+                ['','','','','','','','',''],
+                ['','c','','','','','','c',''],
+                ['p','','p','','p','','p','','p'],
+                ['','','','','','','','',''],
+                ['','','','','','','','',''],
+                ['P','','P','','P','','P','','P'],
+                ['','C','','','','','','C',''],
+                ['','','','','','','','',''],
+                ['R','H','E','A','K','A','E','H','R'],
+            ];
+            this.turn = 'r'; // red first
+            this.selected = null;
+            this.legalMoves = [];
+            this.gameOver = false;
+            this.lastMove = null;
+        }
+        setRole(role) {
+            this.role = role;
+            setRoleLabel(role === 'host' ? '紅方 (先手)' : '黑方 (後手)', true);
+            this.draw();
+        }
+        startNewGame(broadcast) {
+            this.reset();
+            this.draw();
+            setStatus('遊戲進行中');
+            setTurnLabel('#e74c3c', '紅方');
+            if (broadcast) sendData({ type: 'game', game: 'xiangqi', action: 'new' });
+        }
+        myColor() { return this.role === 'host' ? 'r' : 'b'; }
+        isMyTurn() { return !this.gameOver && this.role && this.turn === this.myColor(); }
+        pieceColor(p) { if (!p) return null; return p === p.toUpperCase() ? 'r' : 'b'; }
+
+        toDisplay(r, c) {
+            if (this.role === 'guest') return { dr: this.rows - 1 - r, dc: this.cols - 1 - c };
+            return { dr: r, dc: c };
+        }
+        fromDisplay(dr, dc) {
+            if (this.role === 'guest') return { r: this.rows - 1 - dr, c: this.cols - 1 - dc };
+            return { r: dr, c: dc };
+        }
+
+        handleClick(e) {
+            if (this.gameOver) return;
+            if (!this.role) { setStatus('請先連線'); return; }
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+            const dc = Math.round((x - this.padding) / this.cellSize);
+            const dr = Math.round((y - this.padding) / this.cellSize);
+            if (dc < 0 || dc >= this.cols || dr < 0 || dr >= this.rows) return;
+            const { r: row, c: col } = this.fromDisplay(dr, dc);
+
+            const piece = this.board[row][col];
+            if (this.selected) {
+                const move = this.legalMoves.find(m => m.to[0] === row && m.to[1] === col);
+                if (move) {
+                    this.makeMove(this.selected, [row, col], true);
+                    this.selected = null;
+                    this.legalMoves = [];
+                    this.draw();
+                    return;
+                }
+                if (piece && this.pieceColor(piece) === this.myColor()) {
+                    this.selected = [row, col];
+                    this.legalMoves = this.getLegalMoves(row, col);
+                    this.draw();
+                    return;
+                }
+                this.selected = null;
+                this.legalMoves = [];
+                this.draw();
+            } else {
+                if (!this.isMyTurn()) { setStatus('還沒輪到你'); return; }
+                if (piece && this.pieceColor(piece) === this.myColor()) {
+                    this.selected = [row, col];
+                    this.legalMoves = this.getLegalMoves(row, col);
+                    this.draw();
+                }
+            }
+        }
+
+        getLegalMoves(r, c) {
+            const piece = this.board[r][c];
+            if (!piece) return [];
+            const color = this.pieceColor(piece);
+            const moves = this.getPseudoMoves(r, c, this.board);
+            // filter: cannot leave own king in check / facing
+            return moves.filter(m => {
+                const nb = this.board.map(row => row.slice());
+                nb[m.to[0]][m.to[1]] = nb[r][c];
+                nb[r][c] = '';
+                return !this.isKingInCheck(color, nb) && !this.kingsFacing(nb);
             });
         }
 
-        function displayMessage(sender, message) {
-            const chat = document.getElementById('chat');
-            const messageElement = document.createElement('div');
-            messageElement.innerHTML = `<strong>${sender}:</strong> ${message}`;
-            chat.appendChild(messageElement);
-            chat.scrollTop = chat.scrollHeight;
+        getPseudoMoves(r, c, board) {
+            const piece = board[r][c];
+            if (!piece) return [];
+            const color = this.pieceColor(piece);
+            const moves = [];
+            const inBounds = (x, y) => x >= 0 && x < this.rows && y >= 0 && y < this.cols;
+            const inPalace = (x, y, col) => {
+                if (col === 'r') return x >= 7 && x <= 9 && y >= 3 && y <= 5;
+                return x >= 0 && x <= 2 && y >= 3 && y <= 5;
+            };
+            const ownSide = (x, col) => col === 'r' ? x >= 5 : x <= 4;
+            const lower = piece.toLowerCase();
+
+            const tryAdd = (nr, nc) => {
+                if (!inBounds(nr, nc)) return;
+                const t = board[nr][nc];
+                if (!t || this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+            };
+
+            if (lower === 'k') {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    if (inPalace(nr, nc, color)) {
+                        const t = board[nr][nc];
+                        if (!t || this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                    }
+                }
+            } else if (lower === 'a') {
+                for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    if (inPalace(nr, nc, color)) {
+                        const t = board[nr][nc];
+                        if (!t || this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                    }
+                }
+            } else if (lower === 'e') {
+                for (const [dr, dc] of [[2,2],[2,-2],[-2,2],[-2,-2]]) {
+                    const nr = r + dr, nc = c + dc;
+                    if (!inBounds(nr, nc)) continue;
+                    if (!ownSide(nr, color)) continue;
+                    // blocked by piece at midpoint (eye)
+                    if (board[r + dr/2][c + dc/2]) continue;
+                    const t = board[nr][nc];
+                    if (!t || this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                }
+            } else if (lower === 'h') {
+                // horse: blocked by orthogonal piece
+                const cands = [
+                    {to:[r+2,c+1], leg:[r+1,c]}, {to:[r+2,c-1], leg:[r+1,c]},
+                    {to:[r-2,c+1], leg:[r-1,c]}, {to:[r-2,c-1], leg:[r-1,c]},
+                    {to:[r+1,c+2], leg:[r,c+1]}, {to:[r-1,c+2], leg:[r,c+1]},
+                    {to:[r+1,c-2], leg:[r,c-1]}, {to:[r-1,c-2], leg:[r,c-1]},
+                ];
+                for (const x of cands) {
+                    const [nr, nc] = x.to;
+                    if (!inBounds(nr, nc)) continue;
+                    if (board[x.leg[0]][x.leg[1]]) continue;
+                    const t = board[nr][nc];
+                    if (!t || this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                }
+            } else if (lower === 'r') {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    let nr = r + dr, nc = c + dc;
+                    while (inBounds(nr, nc)) {
+                        const t = board[nr][nc];
+                        if (!t) moves.push({ to: [nr, nc] });
+                        else { if (this.pieceColor(t) !== color) moves.push({ to: [nr, nc] }); break; }
+                        nr += dr; nc += dc;
+                    }
+                }
+            } else if (lower === 'c') {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    let nr = r + dr, nc = c + dc;
+                    let jumped = false;
+                    while (inBounds(nr, nc)) {
+                        const t = board[nr][nc];
+                        if (!jumped) {
+                            if (!t) moves.push({ to: [nr, nc] });
+                            else jumped = true;
+                        } else {
+                            if (t) {
+                                if (this.pieceColor(t) !== color) moves.push({ to: [nr, nc] });
+                                break;
+                            }
+                        }
+                        nr += dr; nc += dc;
+                    }
+                }
+            } else if (lower === 'p') {
+                const forward = color === 'r' ? -1 : 1;
+                tryAdd(r + forward, c);
+                // if crossed river, can move sideways
+                if ((color === 'r' && r <= 4) || (color === 'b' && r >= 5)) {
+                    tryAdd(r, c + 1);
+                    tryAdd(r, c - 1);
+                }
+            }
+            return moves;
         }
 
-        document.getElementById('voiceCallButton').addEventListener('click', () => {
-            startCall(false);
-        });
-
-        document.getElementById('videoCallButton').addEventListener('click', () => {
-            startCall(true);
-        });
-
-        function startCall(isVideo) {
-            const peerId = document.getElementById('peerIdInput').value;
-            navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true })
-                .then(stream => {
-                    localVideo.srcObject = stream;
-                    call = peer.call(peerId, stream);
-
-                    call.on('stream', remoteStream => {
-                        remoteVideo.srcObject = remoteStream;
-                    });
-
-                    call.on('close', () => {
-                        alert('Call ended');
-                    });
-                })
-                .catch(err => {
-                    console.error('Failed to get local stream', err);
-                });
+        kingsFacing(board) {
+            let rk = null, bk = null;
+            for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+                if (board[r][c] === 'K') rk = [r, c];
+                else if (board[r][c] === 'k') bk = [r, c];
+            }
+            if (!rk || !bk) return false;
+            if (rk[1] !== bk[1]) return false;
+            const col = rk[1];
+            const [r1, r2] = rk[0] < bk[0] ? [rk[0], bk[0]] : [bk[0], rk[0]];
+            for (let r = r1 + 1; r < r2; r++) if (board[r][col]) return false;
+            return true;
         }
 
-        peer.on('call', incomingCall => {
-            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-                .then(stream => {
-                    localVideo.srcObject = stream;
-                    incomingCall.answer(stream);
+        isKingInCheck(color, board) {
+            let kr = -1, kc = -1;
+            const kingChar = color === 'r' ? 'K' : 'k';
+            for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+                if (board[r][c] === kingChar) { kr = r; kc = c; break; }
+            }
+            if (kr === -1) return false;
+            for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+                const p = board[r][c];
+                if (!p || this.pieceColor(p) === color) continue;
+                const moves = this.getPseudoMoves(r, c, board);
+                if (moves.some(m => m.to[0] === kr && m.to[1] === kc)) return true;
+            }
+            return false;
+        }
 
-                    incomingCall.on('stream', remoteStream => {
-                        remoteVideo.srcObject = remoteStream;
-                    });
+        hasAnyLegalMove(color) {
+            for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+                const p = this.board[r][c];
+                if (!p || this.pieceColor(p) !== color) continue;
+                if (this.getLegalMoves(r, c).length > 0) return true;
+            }
+            return false;
+        }
 
-                    incomingCall.on('close', () => {
-                        alert('Call ended');
-                    });
-                })
-                .catch(err => {
-                    console.error('Failed to get local stream', err);
-                });
-        });
+        makeMove(from, to, broadcast) {
+            const [fr, fc] = from, [tr, tc] = to;
+            const captured = this.board[tr][tc];
+            this.board[tr][tc] = this.board[fr][fc];
+            this.board[fr][fc] = '';
+            this.lastMove = { from, to };
+            const isKingCaptured = captured && captured.toLowerCase() === 'k';
+            this.turn = this.turn === 'r' ? 'b' : 'r';
+            setTurnLabel(this.turn === 'r' ? '#e74c3c' : '#000', this.turn === 'r' ? '紅方' : '黑方');
+
+            if (isKingCaptured) {
+                this.gameOver = true;
+                const wonMe = this.pieceColor(captured) !== this.myColor();
+                setStatus(wonMe ? '🎉 你贏了！' : '😢 你輸了');
+            } else {
+                const inCheck = this.isKingInCheck(this.turn, this.board);
+                const hasMove = this.hasAnyLegalMove(this.turn);
+                if (!hasMove) {
+                    this.gameOver = true;
+                    const winnerIsMe = (this.turn !== this.myColor());
+                    setStatus(winnerIsMe ? '🎉 你贏了！' : '😢 你輸了');
+                } else if (inCheck) {
+                    setStatus('將軍！');
+                } else {
+                    setStatus('遊戲進行中');
+                }
+            }
+            this.draw();
+            if (broadcast) sendData({ type: 'game', game: 'xiangqi', action: 'move', from, to });
+        }
+
+        resign() {
+            if (this.gameOver) return;
+            this.gameOver = true;
+            setStatus('你已認輸');
+            sendData({ type: 'game', game: 'xiangqi', action: 'resign' });
+        }
+
+        handleRemoteMessage(d) {
+            if (d.game !== 'xiangqi') return;
+            if (d.action === 'new') this.startNewGame(false);
+            else if (d.action === 'move') this.makeMove(d.from, d.to, false);
+            else if (d.action === 'resign') {
+                this.gameOver = true;
+                setStatus('🎉 對方認輸，你贏了！');
+            }
+        }
+
+        draw() {
+            ctx.fillStyle = '#f5deb3';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#3d2814';
+            ctx.lineWidth = 1.2;
+            // horizontal lines
+            for (let r = 0; r < this.rows; r++) {
+                ctx.beginPath();
+                ctx.moveTo(this.padding, this.padding + r * this.cellSize);
+                ctx.lineTo(this.padding + (this.cols-1) * this.cellSize, this.padding + r * this.cellSize);
+                ctx.stroke();
+            }
+            // vertical lines (skip middle in the river area)
+            for (let c = 0; c < this.cols; c++) {
+                ctx.beginPath();
+                ctx.moveTo(this.padding + c * this.cellSize, this.padding);
+                ctx.lineTo(this.padding + c * this.cellSize, this.padding + 4 * this.cellSize);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(this.padding + c * this.cellSize, this.padding + 5 * this.cellSize);
+                ctx.lineTo(this.padding + c * this.cellSize, this.padding + 9 * this.cellSize);
+                ctx.stroke();
+            }
+            // borders of left/right edges crossing the river
+            ctx.beginPath();
+            ctx.moveTo(this.padding, this.padding + 4 * this.cellSize);
+            ctx.lineTo(this.padding, this.padding + 5 * this.cellSize);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(this.padding + (this.cols-1) * this.cellSize, this.padding + 4 * this.cellSize);
+            ctx.lineTo(this.padding + (this.cols-1) * this.cellSize, this.padding + 5 * this.cellSize);
+            ctx.stroke();
+
+            // palace diagonals
+            for (const top of [0, 7]) {
+                const x1 = this.padding + 3 * this.cellSize;
+                const y1 = this.padding + top * this.cellSize;
+                const x2 = this.padding + 5 * this.cellSize;
+                const y2 = this.padding + (top + 2) * this.cellSize;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x2, y1); ctx.lineTo(x1, y2); ctx.stroke();
+            }
+            // river text
+            ctx.fillStyle = '#3d2814';
+            ctx.font = '22px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const midY = this.padding + 4.5 * this.cellSize;
+            ctx.fillText('楚 河', this.padding + 1.5 * this.cellSize, midY);
+            ctx.fillText('漢 界', this.padding + 6.5 * this.cellSize, midY);
+
+            // last move highlight
+            if (this.lastMove) {
+                for (const pos of [this.lastMove.from, this.lastMove.to]) {
+                    const { dr, dc } = this.toDisplay(pos[0], pos[1]);
+                    ctx.fillStyle = 'rgba(255, 235, 59, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(this.padding + dc * this.cellSize, this.padding + dr * this.cellSize, this.cellSize * 0.42, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+            // selected
+            if (this.selected) {
+                const { dr, dc } = this.toDisplay(this.selected[0], this.selected[1]);
+                ctx.strokeStyle = '#27ae60';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(this.padding + dc * this.cellSize, this.padding + dr * this.cellSize, this.cellSize * 0.42, 0, Math.PI*2);
+                ctx.stroke();
+            }
+
+            // pieces
+            const pieceMap = {
+                'K':'帥','A':'仕','E':'相','H':'傌','R':'俥','C':'炮','P':'兵',
+                'k':'將','a':'士','e':'象','h':'馬','r':'車','c':'砲','p':'卒'
+            };
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
+                    const piece = this.board[r][c];
+                    if (!piece) continue;
+                    const { dr, dc } = this.toDisplay(r, c);
+                    const x = this.padding + dc * this.cellSize;
+                    const y = this.padding + dr * this.cellSize;
+                    const radius = this.cellSize * 0.4;
+                    // piece body
+                    const grad = ctx.createRadialGradient(x-4, y-4, 2, x, y, radius);
+                    grad.addColorStop(0, '#fff8e6');
+                    grad.addColorStop(1, '#e8d39a');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#3d2814';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    // inner ring
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius * 0.85, 0, Math.PI*2);
+                    ctx.stroke();
+                    // character
+                    const isRed = (piece === piece.toUpperCase());
+                    ctx.fillStyle = isRed ? '#c0392b' : '#1a1a1a';
+                    ctx.font = `bold ${this.cellSize * 0.45}px "PingFang TC", "Microsoft JhengHei", serif`;
+                    ctx.fillText(pieceMap[piece], x, y + 1);
+                }
+            }
+            // legal-move dots
+            ctx.fillStyle = 'rgba(33, 150, 243, 0.6)';
+            for (const m of this.legalMoves) {
+                const { dr, dc } = this.toDisplay(m.to[0], m.to[1]);
+                ctx.beginPath();
+                ctx.arc(this.padding + dc * this.cellSize, this.padding + dr * this.cellSize, 7, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+    }
+
+    /* Initialise default game */
+    currentGame = new GomokuGame();
+
     </script>
 </body>
 </html>
